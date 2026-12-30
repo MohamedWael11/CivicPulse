@@ -211,7 +211,8 @@ async function tryGeminiClassification(
   if (!apiKey) return null;
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const model = process.env.LLM_MODEL || "gemini-flash-latest";
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const prompt = `Classify this civic infrastructure report. Respond ONLY with valid JSON: {"category": one of POTHOLE|STREETLIGHT|WATER_LEAK|SANITATION|TRAFFIC_SIGNAL|SIDEWALK|GRAFFITI|PARK_FACILITY|DRAINAGE|OTHER, "confidence": 0-1, "severity": one of LOW|MEDIUM|HIGH|CRITICAL, "priorityScore": 10-99, "reasons": ["short reason"]}.
 Title: ${title}
 Description: ${description}`;

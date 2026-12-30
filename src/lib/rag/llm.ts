@@ -9,7 +9,7 @@ export interface LlmSynthesisResult {
 
 export function getConfiguredLlmModel(): string {
   if (!process.env.GEMINI_API_KEY) return "extractive-grounded-fallback";
-  return process.env.LLM_MODEL || "gemini-1.5-flash";
+  return process.env.LLM_MODEL || "gemini-flash-latest";
 }
 
 function buildGroundedPrompt(params: {
