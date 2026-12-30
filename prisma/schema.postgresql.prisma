@@ -172,16 +172,17 @@ model KnowledgeDocument {
 }
 
 model KnowledgeChunk {
-  id             String            @id @default(cuid())
-  documentId     String
-  document       KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  chunkIndex     Int
-  content        String
-  tokenCount     Int               @default(0)
-  embeddingJson  String
-  embeddingModel String
-  embeddingDim   Int               @default(768)
-  createdAt      DateTime          @default(now())
+  id              String                   @id @default(cuid())
+  documentId      String
+  document        KnowledgeDocument        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkIndex      Int
+  content         String
+  tokenCount      Int                      @default(0)
+  embeddingJson   String
+  embeddingVector Unsupported("vector(768)")?
+  embeddingModel  String
+  embeddingDim    Int                      @default(768)
+  createdAt       DateTime                 @default(now())
 
   @@unique([documentId, chunkIndex])
   @@index([documentId])
