@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "./prisma";
 import type { Role } from "./constants";
+import { shouldUseSecureCookies } from "./env";
 
 export const SESSION_COOKIE_NAME = "cp_session";
 
@@ -68,7 +69,7 @@ export function attachSessionCookie(
   res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.COOKIE_SECURE === "true",
+    secure: shouldUseSecureCookies(),
     path: "/",
     expires: expiresAt,
   });
@@ -78,7 +79,7 @@ export function clearSessionCookie(res: NextResponse): void {
   res.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.COOKIE_SECURE === "true",
+    secure: shouldUseSecureCookies(),
     path: "/",
     maxAge: 0,
   });

@@ -4,6 +4,7 @@ import { getCurrentUser, logAudit, requireAuth } from "@/lib/auth";
 import { createReportSchema } from "@/lib/validation";
 import { analyzeReport } from "@/lib/ai";
 import { generateTrackingCode, haversineDistanceKm } from "@/lib/utils";
+import { getDbProvider } from "@/lib/env";
 import type { Prisma } from "@prisma/client";
 
 export async function GET(req: NextRequest) {
@@ -48,12 +49,16 @@ export async function GET(req: NextRequest) {
     }
 
     if (search) {
+      const textFilter =
+        getDbProvider() === "postgresql"
+          ? ({ contains: search, mode: "insensitive" } as unknown as Prisma.StringFilter)
+          : { contains: search };
       where.OR = [
-        { title: { contains: search } },
-        { description: { contains: search } },
-        { address: { contains: search } },
-        { trackingCode: { contains: search } },
-        { neighborhood: { contains: search } },
+        { title: textFilter },
+        { description: textFilter },
+        { address: textFilter },
+        { trackingCode: textFilter },
+        { neighborhood: textFilter },
       ];
     }
 

@@ -12,13 +12,17 @@ function hashPassword(password: string): string {
 async function main() {
   console.log("Seeding CivicPulse database...");
 
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || "AdminPass123!";
+  const staffPassword = process.env.SEED_STAFF_PASSWORD || "StaffPass123!";
+  const citizenPassword = process.env.SEED_CITIZEN_PASSWORD || "CitizenPass123!";
+
   const admin = await prisma.user.upsert({
     where: { email: "admin@civicpulse.org" },
     update: {},
     create: {
       name: "Elena Vance",
       email: "admin@civicpulse.org",
-      passwordHash: hashPassword("AdminPass123!"),
+      passwordHash: hashPassword(adminPassword),
       role: "ADMIN",
       department: "City Operations Command",
       phone: "+1-555-0100",
@@ -31,7 +35,7 @@ async function main() {
     create: {
       name: "Marcus Reyes",
       email: "marcus@civicpulse.org",
-      passwordHash: hashPassword("StaffPass123!"),
+      passwordHash: hashPassword(staffPassword),
       role: "STAFF",
       department: "Roads & Paving",
       phone: "+1-555-0111",
@@ -44,7 +48,7 @@ async function main() {
     create: {
       name: "Priya Nair",
       email: "priya@civicpulse.org",
-      passwordHash: hashPassword("StaffPass123!"),
+      passwordHash: hashPassword(staffPassword),
       role: "STAFF",
       department: "Electrical & Lighting",
       phone: "+1-555-0112",
@@ -57,7 +61,7 @@ async function main() {
     create: {
       name: "David Chen",
       email: "david@civicpulse.org",
-      passwordHash: hashPassword("StaffPass123!"),
+      passwordHash: hashPassword(staffPassword),
       role: "STAFF",
       department: "Water & Utilities",
       phone: "+1-555-0113",
@@ -70,7 +74,7 @@ async function main() {
     create: {
       name: "Sarah Lin",
       email: "sarah@example.com",
-      passwordHash: hashPassword("CitizenPass123!"),
+      passwordHash: hashPassword(citizenPassword),
       role: "CITIZEN",
       phone: "+1-555-0201",
     },
@@ -82,7 +86,7 @@ async function main() {
     create: {
       name: "James Carter",
       email: "james@example.com",
-      passwordHash: hashPassword("CitizenPass123!"),
+      passwordHash: hashPassword(citizenPassword),
       role: "CITIZEN",
       phone: "+1-555-0202",
     },

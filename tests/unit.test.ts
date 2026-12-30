@@ -4,6 +4,11 @@ import { hashPassword, verifyPassword, hashToken } from "../src/lib/auth";
 import { haversineDistanceKm, generateTrackingCode } from "../src/lib/utils";
 import { detectHotspots } from "../src/lib/ai";
 import { createReportSchema, registerSchema } from "../src/lib/validation";
+import {
+  getDbProvider,
+  getStorageProvider,
+  shouldUseSecureCookies,
+} from "../src/lib/env";
 
 test("hashPassword and verifyPassword use salted scrypt safely", () => {
   const pw = "StrongCivicPass!2026";
@@ -98,4 +103,39 @@ test("validation schemas enforce input constraints", () => {
     }).success,
     true
   );
+});
+
+test("env helpers detect postgresql, blob storage, and secure cookies safely", () => {
+  const prevDb = process.env.DATABASE_URL;
+  const prevBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  const prevVercel = process.env.VERCEL;
+  const prevCookie = process.env.COOKIE_SECURE;
+
+  try {
+    process.env.DATABASE_URL = "postgresql://user:pass@host:6543/postgres";
+    assert.equal(getDbProvider(), "postgresql");
+
+    process.env.DATABASE_URL = "file:./dev.db";
+    assert.equal(getDbProvider(), "sqlite");
+
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    process.env.VERCEL = "1";
+    assert.equal(getStorageProvider(), "unconfigured");
+    assert.equal(shouldUseSecureCookies(), true);
+
+    process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_test";
+    assert.equal(getStorageProvider(), "vercel-blob");
+
+    process.env.COOKIE_SECURE = "false";
+    assert.equal(shouldUseSecureCookies(), false);
+  } finally {
+    if (prevDb === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = prevDb;
+    if (prevBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+    else process.env.BLOB_READ_WRITE_TOKEN = prevBlob;
+    if (prevVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prevVercel;
+    if (prevCookie === undefined) delete process.env.COOKIE_SECURE;
+    else process.env.COOKIE_SECURE = prevCookie;
+  }
 });

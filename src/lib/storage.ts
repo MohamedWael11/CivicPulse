@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { put } from "@vercel/blob";
+import { getStorageProvider, type StorageProvider } from "./env";
 
 const MAX_BYTES = Number(process.env.UPLOAD_MAX_BYTES || 5 * 1024 * 1024);
 
@@ -49,6 +51,7 @@ export interface StoredImageResult {
   mime: string;
   size: number;
   filename: string;
+  provider: StorageProvider;
 }
 
 export async function saveValidatedImage(file: File): Promise<StoredImageResult> {
@@ -56,7 +59,9 @@ export async function saveValidatedImage(file: File): Promise<StoredImageResult>
     throw new Error("No image file provided.");
   }
   if (file.size > MAX_BYTES) {
-    throw new Error(`Image exceeds the maximum allowed size (${Math.round(MAX_BYTES / 1024 / 1024)} MB).`);
+    throw new Error(
+      `Image exceeds the maximum allowed size (${Math.round(MAX_BYTES / 1024 / 1024)} MB).`
+    );
   }
 
   const arrayBuffer = await file.arrayBuffer();
@@ -67,13 +72,35 @@ export async function saveValidatedImage(file: File): Promise<StoredImageResult>
     throw new Error("Unsupported or invalid image format. Allowed: PNG, JPEG, WEBP, GIF.");
   }
 
+  const safeName = `${Date.now()}-${crypto.randomUUID()}.${matched.ext}`;
+  const provider = getStorageProvider();
+
+  if (provider === "vercel-blob") {
+    const blob = await put(`civicpulse/reports/${safeName}`, buffer, {
+      access: "public",
+      contentType: matched.mime,
+      addRandomSuffix: false,
+    });
+    return {
+      url: blob.url,
+      mime: matched.mime,
+      size: buffer.length,
+      filename: safeName,
+      provider: "vercel-blob",
+    };
+  }
+
+  if (provider === "unconfigured") {
+    throw new Error(
+      "Persistent image storage is not configured. Set BLOB_READ_WRITE_TOKEN in Vercel project settings."
+    );
+  }
+
+  // Local development disk fallback (non-Vercel only)
   const uploadsDir = path.resolve(process.cwd(), "public", "uploads");
   await fs.mkdir(uploadsDir, { recursive: true });
 
-  const safeName = `${Date.now()}-${crypto.randomUUID()}.${matched.ext}`;
   const fullPath = path.resolve(uploadsDir, safeName);
-
-  // Defense-in-depth against path traversal
   if (!fullPath.startsWith(uploadsDir)) {
     throw new Error("Invalid upload destination.");
   }
@@ -85,5 +112,6 @@ export async function saveValidatedImage(file: File): Promise<StoredImageResult>
     mime: matched.mime,
     size: buffer.length,
     filename: safeName,
+    provider: "local-disk",
   };
 }
