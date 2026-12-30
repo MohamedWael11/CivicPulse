@@ -12,6 +12,7 @@ import {
   Menu,
   PlusCircle,
   ShieldCheck,
+  Sparkles,
   Wrench,
   X,
 } from "lucide-react";
@@ -35,6 +36,12 @@ export function Navbar() {
       href: "/citizen",
       label: "My Reports",
       icon: LayoutDashboard,
+      show: Boolean(user),
+    },
+    {
+      href: "/ai-assistant",
+      label: "AI Assistant",
+      icon: Sparkles,
       show: Boolean(user),
     },
     {

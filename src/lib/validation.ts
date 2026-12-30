@@ -83,3 +83,26 @@ export const updateUserSchema = z.object({
   isActive: z.boolean().optional(),
   phone: z.string().trim().max(32).nullable().optional(),
 });
+
+export const aiChatSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(2, "Please enter a question (at least 2 characters).")
+    .max(1500, "Question is too long (max 1500 characters)."),
+  conversationId: z.string().trim().min(1).optional(),
+});
+
+export const ingestKnowledgeSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(3)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens."),
+  title: z.string().trim().min(4).max(160),
+  category: z.string().trim().min(2).max(40).default("GENERAL"),
+  sourceType: z.enum(["GUIDELINE", "SOP", "POLICY", "FAQ"]).default("GUIDELINE"),
+  visibility: z.enum(["PUBLIC", "STAFF_ONLY", "ADMIN_ONLY"]).default("PUBLIC"),
+  content: z.string().trim().min(20, "Document content must be at least 20 characters.").max(30000),
+});

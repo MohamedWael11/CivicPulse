@@ -8,6 +8,7 @@ CivicPulse is a full-stack civic infrastructure reporting, triage, dispatch, and
 ## Key Features
 
 - **Citizen Portal (`/citizen`, `/report`, `/map`)**: Account registration, GPS + click-to-pin OpenStreetMap reporting, magic-byte-validated photo uploads, live AI category/severity/duplicate preview, personal report tracking, upvotes, and real-time notifications.
+- **Multi-Agent RAG AI Assistant (`/ai-assistant`)**: 6-agent orchestration (Coordinator, Report Analysis, Knowledge Retrieval, Maintenance, Citizen Support, Analytics) with pgvector/cosine semantic search, grounded citations, conversation history, and role-based data isolation. See [MULTI-AGENT-RAG.md](MULTI-AGENT-RAG.md).
 - **Maintenance Field Workspace (`/maintenance`)**: AI-priority-sorted work order queue, interactive assigned incident map, status transitions (`IN_PROGRESS` → `PENDING_VERIFICATION`), field notes, and completion photo proof upload.
 - **Operations Command Center (`/admin`)**: Live KPIs, Recharts analytics (category bar chart, 7-day trend), spatial hotspot clustering overlay on OpenStreetMap, incident triage & staff dispatch, completion photo verification queue, user/staff RBAC management, and security audit logs.
 - **Hybrid AI Intelligence Layer (`src/lib/ai.ts`)**: Uses `GEMINI_API_KEY` when configured; transparently falls back to a deterministic explainable engine (taxonomy classification, critical/high hazard scoring, SLA targets, Haversine + Jaccard duplicate detection, and Haversine centroid hotspot clustering).

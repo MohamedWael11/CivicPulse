@@ -28,6 +28,9 @@ model User {
   reportUpdates   ReportUpdate[]
   notifications   Notification[]
   auditLogs       AuditLog[]
+  aiConversations AIConversation[]
+  agentLogs       AgentExecutionLog[]
+  knowledgeDocs   KnowledgeDocument[]
 
   @@index([role])
   @@index([isActive])
@@ -143,4 +146,90 @@ model AuditLog {
   @@index([entityType])
   @@index([createdAt])
   @@index([actorId])
+}
+
+// ── Multi-Agent RAG Models ──────────────────────────────────────────────────
+
+model KnowledgeDocument {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  category    String   @default("GENERAL")
+  sourceType  String   @default("GUIDELINE")
+  visibility  String   @default("PUBLIC")
+  content     String
+  contentHash String
+  version     Int      @default(1)
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  chunks      KnowledgeChunk[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([visibility])
+  @@index([sourceType])
+}
+
+model KnowledgeChunk {
+  id             String            @id @default(cuid())
+  documentId     String
+  document       KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkIndex     Int
+  content        String
+  tokenCount     Int               @default(0)
+  embeddingJson  String
+  embeddingModel String
+  embeddingDim   Int               @default(768)
+  createdAt      DateTime          @default(now())
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@index([embeddingModel])
+}
+
+model AIConversation {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String      @default("New Conversation")
+  messages  AIMessage[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([updatedAt])
+}
+
+model AIMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  agentsUsed     String?
+  sourcesJson    String?
+  metadataJson   String?
+  createdAt      DateTime       @default(now())
+
+  @@index([conversationId])
+  @@index([createdAt])
+}
+
+model AgentExecutionLog {
+  id             String   @id @default(cuid())
+  conversationId String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agentName      String
+  status         String
+  durationMs     Int      @default(0)
+  summary        String?
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+  @@index([conversationId])
+  @@index([agentName])
+  @@index([createdAt])
 }

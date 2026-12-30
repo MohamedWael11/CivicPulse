@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
+import { DEFAULT_KNOWLEDGE_DOCUMENTS } from "../src/lib/rag/default-knowledge";
+import { ingestKnowledgeDocument } from "../src/lib/rag/vector-store";
 
 const prisma = new PrismaClient();
 
@@ -459,6 +461,12 @@ async function main() {
   });
 
   console.log(`Seed complete: 6 users, ${created.length} reports.`);
+
+  console.log("Ingesting default CivicPulse knowledge base documents...");
+  for (const doc of DEFAULT_KNOWLEDGE_DOCUMENTS) {
+    const res = await ingestKnowledgeDocument({ ...doc, createdById: admin.id });
+    console.log(`  - ${res.slug}: ${res.status} (${res.chunksStored} chunks, ${res.embeddingModel})`);
+  }
 }
 
 main()
