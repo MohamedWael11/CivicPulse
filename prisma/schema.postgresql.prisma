@@ -1,0 +1,146 @@
+// CivicPulse — Prisma Schema (PostgreSQL Production)
+// Switch via: npm run db:generate:pg (with DATABASE_URL pointing to PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("CITIZEN") // CITIZEN | STAFF | ADMIN
+  department   String?
+  phone        String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions        Session[]
+  reportedIssues  Report[]       @relation("ReporterReports")
+  assignedIssues  Report[]       @relation("AssignedReports")
+  reportUpdates   ReportUpdate[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Report {
+  id                  String    @id @default(cuid())
+  trackingCode        String    @unique
+  title               String
+  description         String
+  category            String    @default("OTHER")
+  severity            String    @default("MEDIUM")
+  status              String    @default("SUBMITTED")
+  priorityScore       Int       @default(50)
+  latitude            Float
+  longitude           Float
+  address             String
+  neighborhood        String?
+  imageUrl            String?
+  completionImageUrl  String?
+
+  aiSuggestedCategory String?
+  aiConfidence        Float?
+  aiSeverityReason    String?
+  aiEngine            String    @default("local-heuristic")
+  duplicateOfId       String?
+  duplicateOf         Report?   @relation("ReportDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates          Report[]  @relation("ReportDuplicates")
+  duplicateScore      Float?
+
+  upvotes    Int       @default(0)
+  slaHours   Int       @default(72)
+  dueAt      DateTime?
+  resolvedAt DateTime?
+
+  reporterId   String
+  reporter     User    @relation("ReporterReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  assignedToId String?
+  assignedTo   User?   @relation("AssignedReports", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  updates       ReportUpdate[]
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([category])
+  @@index([severity])
+  @@index([reporterId])
+  @@index([assignedToId])
+  @@index([latitude, longitude])
+  @@index([createdAt])
+  @@index([priorityScore])
+}
+
+model ReportUpdate {
+  id         String   @id @default(cuid())
+  reportId   String
+  report     Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  type       String   @default("NOTE")
+  fromStatus String?
+  toStatus   String?
+  message    String
+  imageUrl   String?
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([reportId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportId  String?
+  report    Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  title     String
+  body      String
+  type      String   @default("INFO")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType])
+  @@index([createdAt])
+  @@index([actorId])
+}

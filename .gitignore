@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+dist/
+.env
+.env.local
+prisma/dev.db
+prisma/dev.db-journal
+public/uploads/*
+!public/uploads/.gitkeep
+*.log
+tsconfig.tsbuildinfo
+.DS_Store
+coverage/
+playwright-report/
+test-results/
