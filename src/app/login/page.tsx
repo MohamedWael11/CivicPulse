@@ -172,11 +172,11 @@ export default function LoginPage() {
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Sending verification code...
+                    Signing in...
                   </>
                 ) : (
                   <>
-                    Continue with Email OTP
+                    Sign in
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
