@@ -545,11 +545,13 @@ export default function AdminDashboardPage() {
                     {formatRelativeTime(r.createdAt)}
                   </div>
                   {r.completionImageUrl && (
-                    <img
-                      src={r.completionImageUrl}
-                      alt="Completion proof"
-                      className="h-40 w-full object-cover rounded-xl border border-emerald-200 dark:border-emerald-800"
-                    />
+                    <div className="cp-media-frame border-emerald-200 dark:border-emerald-800">
+                      <img
+                        src={r.completionImageUrl}
+                        alt="Completion proof"
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
                   )}
                   <div className="flex items-center gap-2 pt-2">
                     <button

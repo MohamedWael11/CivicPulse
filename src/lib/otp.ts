@@ -19,19 +19,19 @@ export function generateOtpCode(): string {
   return String(crypto.randomInt(100000, 1000000));
 }
 
-export function hashOtpCode(userId: string, code: string): string {
+export function hashOtpCode(subject: string, code: string): string {
   return crypto
     .createHash("sha256")
-    .update(`${getOtpSecret()}:${userId}:${code}`)
+    .update(`${getOtpSecret()}:${subject.toLowerCase()}:${code}`)
     .digest("hex");
 }
 
 export function verifyOtpHash(
-  userId: string,
+  subject: string,
   code: string,
   storedHash: string
 ): boolean {
-  const candidate = Buffer.from(hashOtpCode(userId, code), "hex");
+  const candidate = Buffer.from(hashOtpCode(subject, code), "hex");
   const expected = Buffer.from(storedHash, "hex");
   if (candidate.length !== expected.length) return false;
   return crypto.timingSafeEqual(candidate, expected);
@@ -44,11 +44,11 @@ export function maskEmail(email: string): string {
   return `${prefix}${"*".repeat(Math.max(2, local.length - prefix.length))}@${domain}`;
 }
 
-export async function issueAndSendOtp(params: {
-  userId: string;
+export async function issueRegistrationOtp(params: {
   email: string;
-  recipientName: string;
-  purpose: "LOGIN" | "REGISTER";
+  name: string;
+  phone: string | null;
+  passwordHash: string;
 }): Promise<{
   challengeId: string;
   emailMasked: string;
@@ -56,16 +56,17 @@ export async function issueAndSendOtp(params: {
   cooldownSeconds: number;
   emailDelivery: EmailSendResult;
 }> {
+  const email = params.email.toLowerCase();
   const now = new Date();
   const expiresAt = new Date(now.getTime() + OTP_EXPIRY_MS);
   const code = generateOtpCode();
-  const codeHash = hashOtpCode(params.userId, code);
+  const codeHash = hashOtpCode(email, code);
 
-  // Invalidate any previous unconsumed OTPs for this user & purpose
+  // Invalidate any previous unconsumed registration OTPs for this email
   await prisma.emailOtp.updateMany({
     where: {
-      userId: params.userId,
-      purpose: params.purpose,
+      email,
+      purpose: "REGISTER",
       consumedAt: null,
     },
     data: { consumedAt: now },
@@ -73,9 +74,11 @@ export async function issueAndSendOtp(params: {
 
   const record = await prisma.emailOtp.create({
     data: {
-      userId: params.userId,
-      email: params.email.toLowerCase(),
-      purpose: params.purpose,
+      email,
+      purpose: "REGISTER",
+      pendingName: params.name,
+      pendingPhone: params.phone,
+      pendingHash: params.passwordHash,
       codeHash,
       maxAttempts: OTP_MAX_ATTEMPTS,
       expiresAt,
@@ -84,34 +87,40 @@ export async function issueAndSendOtp(params: {
   });
 
   const emailDelivery = await sendOtpEmail({
-    to: params.email,
-    recipientName: params.recipientName,
+    to: email,
+    recipientName: params.name,
     code,
-    purpose: params.purpose,
+    purpose: "REGISTER",
     expiresMinutes: OTP_EXPIRY_MINUTES,
   });
 
   return {
     challengeId: record.id,
-    emailMasked: maskEmail(params.email),
+    emailMasked: maskEmail(email),
     expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
     cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
     emailDelivery,
   };
 }
 
-export async function verifyOtpChallenge(params: {
+export async function verifyRegistrationOtpChallenge(params: {
   challengeId: string;
   code: string;
 }): Promise<
-  | { ok: true; userId: string; purpose: string }
+  | {
+      ok: true;
+      email: string;
+      name: string;
+      phone: string | null;
+      passwordHash: string;
+    }
   | { ok: false; error: string; status: number }
 > {
   const otp = await prisma.emailOtp.findUnique({
     where: { id: params.challengeId },
   });
 
-  if (!otp || otp.consumedAt) {
+  if (!otp || otp.consumedAt || !otp.pendingName || !otp.pendingHash) {
     return {
       ok: false,
       error: "Verification code is invalid or has already been used.",
@@ -141,7 +150,7 @@ export async function verifyOtpChallenge(params: {
     };
   }
 
-  const valid = verifyOtpHash(otp.userId, params.code.trim(), otp.codeHash);
+  const valid = verifyOtpHash(otp.email, params.code.trim(), otp.codeHash);
   if (!valid) {
     const nextAttempts = otp.attempts + 1;
     await prisma.emailOtp.update({
@@ -167,5 +176,11 @@ export async function verifyOtpChallenge(params: {
     data: { consumedAt: new Date() },
   });
 
-  return { ok: true, userId: otp.userId, purpose: otp.purpose };
+  return {
+    ok: true,
+    email: otp.email,
+    name: otp.pendingName,
+    phone: otp.pendingPhone,
+    passwordHash: otp.pendingHash,
+  };
 }

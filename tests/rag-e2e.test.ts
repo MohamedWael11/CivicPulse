@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
-import { PrismaClient } from "@prisma/client";
-import { hashOtpCode } from "../src/lib/otp";
 
 const BASE = process.env.E2E_BASE_URL || "http://127.0.0.1:3000";
-const prisma = new PrismaClient();
 
 function extractCookie(res: Response): string {
   const setCookie = res.headers.get("set-cookie") || "";
@@ -18,22 +15,8 @@ async function login(email: string, password: string): Promise<string> {
   });
   assert.equal(res.status, 200, `Login failed for ${email}`);
   const data = await res.json();
-  if (!data.requiresOtp) {
-    return extractCookie(res);
-  }
-  const otpRow = await prisma.emailOtp.findUnique({ where: { id: data.challengeId } });
-  assert.ok(otpRow, "OTP challenge missing");
-  await prisma.emailOtp.update({
-    where: { id: data.challengeId },
-    data: { codeHash: hashOtpCode(otpRow.userId, "654321") },
-  });
-  const verRes = await fetch(`${BASE}/api/auth/verify-otp`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ challengeId: data.challengeId, code: "654321" }),
-  });
-  assert.equal(verRes.status, 200, `OTP verify failed for ${email}`);
-  return extractCookie(verRes);
+  assert.equal(data.requiresOtp, undefined, "Existing accounts must log in without OTP");
+  return extractCookie(res);
 }
 
 async function run() {
@@ -180,11 +163,7 @@ async function run() {
   console.log("\nALL MULTI-AGENT RAG SCENARIOS & SECURITY TESTS PASSED.");
 }
 
-run()
-  .catch((err) => {
-    console.error("RAG E2E FAILED:", err);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+run().catch((err) => {
+  console.error("RAG E2E FAILED:", err);
+  process.exit(1);
+});

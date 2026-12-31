@@ -6,7 +6,7 @@ import {
   createSession,
   logAudit,
 } from "@/lib/auth";
-import { verifyOtpChallenge } from "@/lib/otp";
+import { verifyRegistrationOtpChallenge } from "@/lib/otp";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const verification = await verifyOtpChallenge({
+    const verification = await verifyRegistrationOtpChallenge({
       challengeId: parsed.data.challengeId,
       code: parsed.data.code,
     });
@@ -41,9 +41,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await prisma.user.update({
-      where: { id: verification.userId },
-      data: { emailVerified: true },
+    const already = await prisma.user.findUnique({
+      where: { email: verification.email },
+      select: { id: true },
+    });
+    if (already) {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 409 }
+      );
+    }
+
+    const user = await prisma.user.create({
+      data: {
+        name: verification.name,
+        email: verification.email,
+        phone: verification.phone,
+        passwordHash: verification.passwordHash,
+        role: "CITIZEN",
+        emailVerified: true,
+      },
       select: {
         id: true,
         name: true,
@@ -55,20 +72,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (!user.isActive) {
-      return NextResponse.json(
-        { error: "This account has been deactivated. Contact an administrator." },
-        { status: 403 }
-      );
-    }
-
     const { rawToken, expiresAt } = await createSession(user.id);
     await logAudit(
       user.id,
-      "USER_LOGIN_OTP_VERIFIED",
+      "USER_REGISTER_VERIFIED",
       "User",
       user.id,
-      `Verified ${verification.purpose} OTP for ${user.email}`
+      `Verified & created ${user.email}`
     );
 
     const res = NextResponse.json({ user });

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { OtpVerificationCard } from "@/components/OtpVerificationCard";
 
@@ -23,6 +23,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [otpChallenge, setOtpChallenge] = useState<OtpChallengeState | null>(null);
@@ -30,6 +32,10 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (submitting) return;
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -69,13 +75,15 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
+    <div className="mx-auto w-full max-w-md px-4 py-10 sm:py-16">
       <div className="text-center mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
           Create your Citizen Account
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          Report infrastructure issues and receive real-time resolution updates.
+          {otpChallenge
+            ? "Verify your email address with the 6-digit code to complete registration."
+            : "Report infrastructure issues and receive real-time resolution updates."}
         </p>
       </div>
 
@@ -95,7 +103,7 @@ export default function RegisterPage() {
           }}
         />
       ) : (
-        <div className="cp-card p-7">
+        <div className="cp-card p-6 sm:p-7">
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div
@@ -174,15 +182,48 @@ export default function RegisterPage() {
                   (min 8 chars)
                 </span>
               </label>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="cp-input pr-10"
+                  placeholder="Create a strong password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+              >
+                Confirm password
+              </label>
               <input
-                id="password"
-                type="password"
+                id="confirmPassword"
+                type={showPassword ? "text" : "password"}
                 required
                 minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 className="cp-input"
-                placeholder="Create a strong password"
+                placeholder="Re-enter your password"
               />
             </div>
 
@@ -194,7 +235,7 @@ export default function RegisterPage() {
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Creating account...
+                  Sending verification code...
                 </>
               ) : (
                 <>

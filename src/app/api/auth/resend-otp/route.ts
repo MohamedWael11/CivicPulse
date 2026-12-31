@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { resendOtpSchema } from "@/lib/validation";
 import { logAudit } from "@/lib/auth";
 import {
-  issueAndSendOtp,
+  issueRegistrationOtp,
   OTP_RESEND_COOLDOWN_SECONDS,
 } from "@/lib/otp";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -30,14 +30,11 @@ export async function POST(req: NextRequest) {
 
     const prev = await prisma.emailOtp.findUnique({
       where: { id: parsed.data.challengeId },
-      include: {
-        user: { select: { id: true, name: true, email: true, isActive: true } },
-      },
     });
 
-    if (!prev || !prev.user.isActive) {
+    if (!prev || !prev.pendingName || !prev.pendingHash) {
       return NextResponse.json(
-        { error: "Verification session expired. Please sign in again." },
+        { error: "Registration verification session expired. Please register again." },
         { status: 400 }
       );
     }
@@ -51,19 +48,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const challenge = await issueAndSendOtp({
-      userId: prev.user.id,
-      email: prev.user.email,
-      recipientName: prev.user.name,
-      purpose: prev.purpose === "REGISTER" ? "REGISTER" : "LOGIN",
+    const challenge = await issueRegistrationOtp({
+      email: prev.email,
+      name: prev.pendingName,
+      phone: prev.pendingPhone,
+      passwordHash: prev.pendingHash,
     });
 
     await logAudit(
-      prev.user.id,
-      "OTP_RESENT",
+      null,
+      "REGISTER_OTP_RESENT",
       "EmailOtp",
       challenge.challengeId,
-      `purpose=${prev.purpose}; provider=${challenge.emailDelivery.provider}`
+      `email=${prev.email}; provider=${challenge.emailDelivery.provider}`
     );
 
     return NextResponse.json({

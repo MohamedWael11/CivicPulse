@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validation";
 import { hashPassword, logAudit } from "@/lib/auth";
-import { issueAndSendOtp } from "@/lib/otp";
+import { issueRegistrationOtp } from "@/lib/otp";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
 
     const email = parsed.data.email.toLowerCase();
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    const rl = checkRateLimit(`register:${ip}`, 8, 60_000);
+    const rl = checkRateLimit(`register:${ip}`, 10, 60_000);
     if (!rl.allowed) {
       return NextResponse.json(
         { error: `Too many registration attempts. Try again in ${rl.retryAfterSec}s.` },
@@ -34,35 +34,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await prisma.user.create({
-      data: {
-        name: parsed.data.name,
-        email,
-        phone: parsed.data.phone || null,
-        passwordHash: hashPassword(parsed.data.password),
-        role: "CITIZEN",
-        emailVerified: false,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-      },
-    });
-
-    const challenge = await issueAndSendOtp({
-      userId: user.id,
-      email: user.email,
-      recipientName: user.name,
-      purpose: "REGISTER",
+    const challenge = await issueRegistrationOtp({
+      email,
+      name: parsed.data.name,
+      phone: parsed.data.phone || null,
+      passwordHash: hashPassword(parsed.data.password),
     });
 
     await logAudit(
-      user.id,
-      "USER_REGISTER_OTP",
-      "User",
-      user.id,
-      `Registered ${user.email}; otp=${challenge.emailDelivery.provider}`
+      null,
+      "REGISTER_OTP_ISSUED",
+      "EmailOtp",
+      challenge.challengeId,
+      `Pending registration ${email}; provider=${challenge.emailDelivery.provider}`
     );
 
     return NextResponse.json(

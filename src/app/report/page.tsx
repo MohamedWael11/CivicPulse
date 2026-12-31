@@ -340,12 +340,14 @@ export default function ReportIssuePage() {
               )}
             </div>
             {imageUrl && (
-              <div className="mt-3">
-                <img
-                  src={imageUrl}
-                  alt="Uploaded issue evidence preview"
-                  className="h-44 w-auto rounded-xl border border-slate-200 dark:border-slate-700 object-cover"
-                />
+              <div className="mt-3 max-w-sm">
+                <div className="cp-media-frame">
+                  <img
+                    src={imageUrl}
+                    alt="Uploaded issue evidence preview"
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
               </div>
             )}
           </div>

@@ -107,10 +107,14 @@ export async function sendOtpEmail(params: {
 
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
+      console.error(`Resend email delivery failed (${res.status}): ${errBody.slice(0, 200)}`);
+      const isSandboxRestriction = res.status === 403 && errBody.includes("verify a domain");
       return {
         delivered: false,
         provider: "resend-error",
-        reason: `Email provider rejected request (${res.status})${errBody ? `: ${errBody.slice(0, 140)}` : ""}`,
+        reason: isSandboxRestriction
+          ? "External email delivery requires a verified domain in Resend (EMAIL_FROM)."
+          : "Email provider could not deliver the verification code right now.",
       };
     }
 

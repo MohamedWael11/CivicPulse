@@ -10,7 +10,7 @@ function extractCookie(res: Response): string {
   return setCookie.split(";")[0] || "";
 }
 
-async function completeOtpLogin(email: string, password: string): Promise<string> {
+async function directLogin(email: string, password: string): Promise<string> {
   const loginRes = await fetch(`${BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -18,35 +18,10 @@ async function completeOtpLogin(email: string, password: string): Promise<string
   });
   assert.equal(loginRes.status, 200, `Login failed for ${email}`);
   const data = await loginRes.json();
-  if (!data.requiresOtp) {
-    return extractCookie(loginRes);
-  }
-
-  // Test invalid OTP rejection
-  const badRes = await fetch(`${BASE}/api/auth/verify-otp`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ challengeId: data.challengeId, code: "000000" }),
-  });
-  assert.ok([400, 401].includes(badRes.status), "Invalid OTP must be rejected");
-
-  // Set deterministic test code hash directly in DB for E2E verification without leaking secrets
-  const otpRow = await prisma.emailOtp.findUnique({ where: { id: data.challengeId } });
-  assert.ok(otpRow, "EmailOtp challenge record must exist in DB");
-  const testCode = "654321";
-  await prisma.emailOtp.update({
-    where: { id: data.challengeId },
-    data: { codeHash: hashOtpCode(otpRow.userId, testCode) },
-  });
-
-  const verRes = await fetch(`${BASE}/api/auth/verify-otp`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ challengeId: data.challengeId, code: testCode }),
-  });
-  assert.equal(verRes.status, 200, `OTP verification failed for ${email}`);
-  const cookie = extractCookie(verRes);
-  assert.ok(cookie.startsWith("cp_session="));
+  assert.equal(data.requiresOtp, undefined, "Normal login must NOT require OTP");
+  assert.ok(data.user?.id, "Login must return user object immediately");
+  const cookie = extractCookie(loginRes);
+  assert.ok(cookie.startsWith("cp_session="), "Login must set cp_session cookie immediately");
   return cookie;
 }
 
@@ -93,11 +68,19 @@ async function run() {
   assert.equal(regData.requiresOtp, true, "Registration must require OTP verification");
   assert.equal(extractCookie(regRes), "", "No session cookie may be issued before OTP verification");
 
+  // Invalid OTP rejected
+  const badOtpRes = await fetch(`${BASE}/api/auth/verify-otp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challengeId: regData.challengeId, code: "000000" }),
+  });
+  assert.ok([400, 401].includes(badOtpRes.status), "Invalid OTP must be rejected");
+
   const regOtpRow = await prisma.emailOtp.findUnique({ where: { id: regData.challengeId } });
-  assert.ok(regOtpRow);
+  assert.ok(regOtpRow, "Pending registration EmailOtp row must exist");
   await prisma.emailOtp.update({
     where: { id: regData.challengeId },
-    data: { codeHash: hashOtpCode(regOtpRow.userId, "123456") },
+    data: { codeHash: hashOtpCode(regOtpRow.email, "123456") },
   });
   const regVerRes = await fetch(`${BASE}/api/auth/verify-otp`, {
     method: "POST",
@@ -107,7 +90,11 @@ async function run() {
   assert.equal(regVerRes.status, 200);
   const citizenCookie = extractCookie(regVerRes);
   assert.ok(citizenCookie.startsWith("cp_session="));
-  console.log("  [PASS] Journey A: Citizen registered & completed OTP verification");
+
+  // Verify the newly registered user can now log in directly WITHOUT OTP
+  const reloginCookie = await directLogin(email, "CitizenTestPassword123!");
+  assert.ok(reloginCookie.startsWith("cp_session="));
+  console.log("  [PASS] Journey A: Citizen registered via OTP, then logged in directly without OTP");
 
   // Citizen forbidden from admin analytics
   const citAnalytics = await fetch(`${BASE}/api/analytics`, {
@@ -160,8 +147,8 @@ async function run() {
   assert.equal(citPatch.status, 403, "Citizen must get 403 when trying to resolve report");
   console.log("  [PASS] RBAC blocks citizen from mutating report status (403)");
 
-  // 4. JOURNEY B — Admin logs in via OTP, reviews & assigns staff
-  const adminCookie = await completeOtpLogin("admin@civicpulse.org", "AdminPass123!");
+  // 4. JOURNEY B — Admin logs in directly (NO OTP), reviews & assigns staff
+  const adminCookie = await directLogin("admin@civicpulse.org", "AdminPass123!");
 
   const staffListRes = await fetch(`${BASE}/api/users?role=STAFF`, {
     headers: { Cookie: adminCookie },
@@ -179,10 +166,10 @@ async function run() {
   assert.equal(assignRes.status, 200);
   const assignedData = await assignRes.json();
   assert.equal(assignedData.report.status, "ASSIGNED");
-  console.log("  [PASS] Journey B: Admin OTP login & assigned task to Marcus Reyes");
+  console.log("  [PASS] Journey B: Admin direct login (no OTP) & assigned task to Marcus Reyes");
 
-  // 5. JOURNEY C — Staff logs in via OTP, updates to IN_PROGRESS and PENDING_VERIFICATION
-  const staffCookie = await completeOtpLogin("marcus@civicpulse.org", "StaffPass123!");
+  // 5. JOURNEY C — Staff logs in directly (NO OTP), updates to IN_PROGRESS and PENDING_VERIFICATION
+  const staffCookie = await directLogin("marcus@civicpulse.org", "StaffPass123!");
 
   const inProgRes = await fetch(`${BASE}/api/reports/${report.id}`, {
     method: "PATCH",
@@ -203,7 +190,7 @@ async function run() {
     }),
   });
   assert.equal(verifRes.status, 200);
-  console.log("  [PASS] Journey C: Staff OTP login & moved IN_PROGRESS -> PENDING_VERIFICATION");
+  console.log("  [PASS] Journey C: Staff direct login (no OTP) & moved IN_PROGRESS -> PENDING_VERIFICATION");
 
   // 6. JOURNEY D — Admin verifies, resolves & checks analytics
   const closeRes = await fetch(`${BASE}/api/reports/${report.id}`, {
@@ -234,7 +221,7 @@ async function run() {
   assert.equal(delRes.status, 200);
   console.log("  [PASS] Cleanup: removed synthetic E2E test report");
 
-  console.log("\nALL E2E JOURNEYS (A, B, C, D), OTP & RBAC CHECKS PASSED.");
+  console.log("\nALL E2E JOURNEYS (A, B, C, D), DIRECT LOGIN, SIGNUP OTP & RBAC CHECKS PASSED.");
 }
 
 run()

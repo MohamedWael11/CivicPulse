@@ -328,13 +328,15 @@ export default function ReportDetailPage() {
                     Reported Issue (Before)
                   </div>
                   {report.imageUrl ? (
-                    <img
-                      src={report.imageUrl}
-                      alt="Reported issue"
-                      className="w-full h-56 object-cover rounded-xl border border-slate-200 dark:border-slate-700"
-                    />
+                    <div className="cp-media-frame">
+                      <img
+                        src={report.imageUrl}
+                        alt="Reported issue"
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
                   ) : (
-                    <div className="h-56 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
+                    <div className="cp-media-frame border-dashed flex items-center justify-center text-xs text-slate-400">
                       No initial photo uploaded
                     </div>
                   )}
@@ -344,13 +346,15 @@ export default function ReportDetailPage() {
                     Completion Proof (After)
                   </div>
                   {report.completionImageUrl ? (
-                    <img
-                      src={report.completionImageUrl}
-                      alt="Completion verification"
-                      className="w-full h-56 object-cover rounded-xl border border-emerald-200 dark:border-emerald-800"
-                    />
+                    <div className="cp-media-frame border-emerald-200 dark:border-emerald-800">
+                      <img
+                        src={report.completionImageUrl}
+                        alt="Completion verification"
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
                   ) : (
-                    <div className="h-56 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
+                    <div className="cp-media-frame border-dashed flex items-center justify-center text-xs text-slate-400">
                       Pending field verification photo
                     </div>
                   )}

@@ -51,20 +51,23 @@ model Session {
 }
 
 model EmailOtp {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  email       String
-  purpose     String    @default("LOGIN")
-  codeHash    String
-  attempts    Int       @default(0)
-  maxAttempts Int       @default(5)
-  expiresAt   DateTime
-  consumedAt  DateTime?
-  createdAt   DateTime  @default(now())
+  id           String    @id @default(cuid())
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email        String
+  purpose      String    @default("REGISTER")
+  pendingName  String?
+  pendingPhone String?
+  pendingHash  String?
+  codeHash     String
+  attempts     Int       @default(0)
+  maxAttempts  Int       @default(5)
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  createdAt    DateTime  @default(now())
 
   @@index([userId, purpose])
-  @@index([email])
+  @@index([email, purpose])
   @@index([expiresAt])
 }
 
