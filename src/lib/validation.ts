@@ -16,6 +16,18 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+export const verifyOtpSchema = z.object({
+  challengeId: z.string().trim().min(5, "Verification challenge ID is required"),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Please enter the 6-digit verification code."),
+});
+
+export const resendOtpSchema = z.object({
+  challengeId: z.string().trim().min(5, "Verification challenge ID is required"),
+});
+
 export const createReportSchema = z.object({
   title: z.string().trim().min(4, "Title must be at least 4 characters").max(120),
   description: z

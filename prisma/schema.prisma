@@ -11,19 +11,21 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         String   @default("CITIZEN") // CITIZEN | STAFF | ADMIN
-  department   String?
-  phone        String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  role          String   @default("CITIZEN") // CITIZEN | STAFF | ADMIN
+  department    String?
+  phone         String?
+  isActive      Boolean  @default(true)
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   sessions        Session[]
-  reportedIssues  Report[]       @relation("ReporterReports")
+  emailOtps       EmailOtp[]
+  reportedIssues  Report[]            @relation("ReporterReports")
   assignedIssues  Report[]       @relation("AssignedReports")
   reportUpdates   ReportUpdate[]
   notifications   Notification[]
@@ -45,6 +47,24 @@ model Session {
   createdAt DateTime @default(now())
 
   @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailOtp {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email       String
+  purpose     String    @default("LOGIN") // LOGIN | REGISTER
+  codeHash    String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@index([email])
   @@index([expiresAt])
 }
 

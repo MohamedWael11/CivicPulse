@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { loginSchema } from "@/lib/validation";
-import {
-  attachSessionCookie,
-  createSession,
-  logAudit,
-  verifyPassword,
-} from "@/lib/auth";
+import { logAudit, verifyPassword } from "@/lib/auth";
+import { issueAndSendOtp } from "@/lib/otp";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,6 +17,15 @@ export async function POST(req: NextRequest) {
     }
 
     const email = parsed.data.email.toLowerCase();
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rl = checkRateLimit(`login:${ip}:${email}`, 10, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Too many sign-in attempts. Try again in ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
       return NextResponse.json(
@@ -35,24 +41,36 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { rawToken, expiresAt } = await createSession(user.id);
-    await logAudit(user.id, "USER_LOGIN", "User", user.id, `Login ${user.email}`);
-
-    const res = NextResponse.json({
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        department: user.department,
-        phone: user.phone,
-        isActive: user.isActive,
-      },
+    const challenge = await issueAndSendOtp({
+      userId: user.id,
+      email: user.email,
+      recipientName: user.name,
+      purpose: "LOGIN",
     });
-    attachSessionCookie(res, rawToken, expiresAt);
-    return res;
+
+    await logAudit(
+      user.id,
+      "OTP_ISSUED",
+      "EmailOtp",
+      challenge.challengeId,
+      `purpose=LOGIN; provider=${challenge.emailDelivery.provider}`
+    );
+
+    return NextResponse.json({
+      requiresOtp: true,
+      challengeId: challenge.challengeId,
+      emailMasked: challenge.emailMasked,
+      expiresInSeconds: challenge.expiresInSeconds,
+      cooldownSeconds: challenge.cooldownSeconds,
+      emailDelivered: challenge.emailDelivery.delivered,
+      deliveryProvider: challenge.emailDelivery.provider,
+      deliveryMessage: challenge.emailDelivery.delivered
+        ? undefined
+        : challenge.emailDelivery.reason ||
+          "Email delivery is not configured (RESEND_API_KEY missing).",
+    });
   } catch (err) {
-    console.error("Login error:", err);
+    console.error("Login error:", err instanceof Error ? err.message : "unknown");
     return NextResponse.json(
       { error: "Unable to sign in right now." },
       { status: 500 }

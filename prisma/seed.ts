@@ -20,7 +20,7 @@ async function main() {
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@civicpulse.org" },
-    update: {},
+    update: { emailVerified: true },
     create: {
       name: "Elena Vance",
       email: "admin@civicpulse.org",
@@ -28,12 +28,13 @@ async function main() {
       role: "ADMIN",
       department: "City Operations Command",
       phone: "+1-555-0100",
+      emailVerified: true,
     },
   });
 
   const staffRoads = await prisma.user.upsert({
     where: { email: "marcus@civicpulse.org" },
-    update: {},
+    update: { emailVerified: true },
     create: {
       name: "Marcus Reyes",
       email: "marcus@civicpulse.org",
@@ -41,12 +42,13 @@ async function main() {
       role: "STAFF",
       department: "Roads & Paving",
       phone: "+1-555-0111",
+      emailVerified: true,
     },
   });
 
   const staffLight = await prisma.user.upsert({
     where: { email: "priya@civicpulse.org" },
-    update: {},
+    update: { emailVerified: true },
     create: {
       name: "Priya Nair",
       email: "priya@civicpulse.org",
@@ -54,12 +56,13 @@ async function main() {
       role: "STAFF",
       department: "Electrical & Lighting",
       phone: "+1-555-0112",
+      emailVerified: true,
     },
   });
 
   const staffWater = await prisma.user.upsert({
     where: { email: "david@civicpulse.org" },
-    update: {},
+    update: { emailVerified: true },
     create: {
       name: "David Chen",
       email: "david@civicpulse.org",
@@ -67,30 +70,33 @@ async function main() {
       role: "STAFF",
       department: "Water & Utilities",
       phone: "+1-555-0113",
+      emailVerified: true,
     },
   });
 
   const citizen1 = await prisma.user.upsert({
     where: { email: "sarah@example.com" },
-    update: {},
+    update: { emailVerified: true },
     create: {
       name: "Sarah Lin",
       email: "sarah@example.com",
       passwordHash: hashPassword(citizenPassword),
       role: "CITIZEN",
       phone: "+1-555-0201",
+      emailVerified: true,
     },
   });
 
   const citizen2 = await prisma.user.upsert({
     where: { email: "james@example.com" },
-    update: {},
+    update: { emailVerified: true },
     create: {
       name: "James Carter",
       email: "james@example.com",
       passwordHash: hashPassword(citizenPassword),
       role: "CITIZEN",
       phone: "+1-555-0202",
+      emailVerified: true,
     },
   });
 

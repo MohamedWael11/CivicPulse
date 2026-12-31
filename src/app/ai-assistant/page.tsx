@@ -15,6 +15,7 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { DashboardSkeleton } from "@/components/ui/Loading";
 import { formatRelativeTime } from "@/lib/utils";
 
 interface RetrievedSource {
@@ -77,7 +78,6 @@ export default function AIAssistantPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Admin ingest modal state
   const [showIngest, setShowIngest] = useState(false);
   const [ingestSlug, setIngestSlug] = useState("");
   const [ingestTitle, setIngestTitle] = useState("");
@@ -187,6 +187,7 @@ export default function AIAssistantPage() {
 
   async function handleIngestSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (ingesting) return;
     setIngesting(true);
     setError(null);
     try {
@@ -218,27 +219,27 @@ export default function AIAssistantPage() {
   }
 
   if (authLoading) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">
-        Loading AI Assistant...
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (!user) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
         <div className="cp-card p-8">
-          <Bot className="h-10 w-10 text-brand-600 mx-auto mb-3" />
-          <h1 className="text-xl font-bold text-slate-950">
+          <Bot className="h-10 w-10 text-brand-600 dark:text-brand-400 mx-auto mb-3" />
+          <h1 className="text-xl font-bold text-slate-950 dark:text-white">
             Sign in to use the Multi-Agent AI Assistant
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
             Ask questions about your reports, maintenance procedures, or municipal analytics with role-enforced RAG.
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            <Link href="/login" className="cp-btn-primary">Sign in</Link>
-            <Link href="/register" className="cp-btn-secondary">Register</Link>
+            <Link href="/login" className="cp-btn-primary">
+              Sign in
+            </Link>
+            <Link href="/register" className="cp-btn-secondary">
+              Register
+            </Link>
           </div>
         </div>
       </div>
@@ -265,13 +266,13 @@ export default function AIAssistantPage() {
         ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
-      <div className="grid lg:grid-cols-4 gap-6 items-start">
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6">
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Sidebar */}
-        <aside className="cp-card p-4 space-y-5 lg:sticky lg:top-20">
+        <aside className="lg:col-span-3 cp-card p-4 space-y-5 lg:sticky lg:top-20">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Sparkles className="h-4 w-4 text-brand-600" />
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+              <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-400" />
               Multi-Agent RAG
             </div>
             <button onClick={startNewChat} className="cp-btn-secondary py-1.5 px-2.5 text-xs">
@@ -285,7 +286,9 @@ export default function AIAssistantPage() {
               Conversations
             </div>
             {conversations.length === 0 ? (
-              <div className="text-xs text-slate-500 py-2">No saved conversations yet.</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 py-2">
+                No saved conversations yet.
+              </div>
             ) : (
               <div className="space-y-1 max-h-56 overflow-y-auto">
                 {conversations.map((c) => (
@@ -294,8 +297,8 @@ export default function AIAssistantPage() {
                     onClick={() => selectConversation(c.id)}
                     className={`w-full text-left rounded-xl px-3 py-2 text-xs transition ${
                       activeConvId === c.id
-                        ? "bg-brand-50 text-brand-700 font-semibold"
-                        : "text-slate-700 hover:bg-slate-50"
+                        ? "bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 font-semibold"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     }`}
                   >
                     <div className="line-clamp-1">{c.title}</div>
@@ -308,7 +311,7 @@ export default function AIAssistantPage() {
             )}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 space-y-2">
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                 <BookOpen className="h-3 w-3" />
@@ -317,7 +320,7 @@ export default function AIAssistantPage() {
               {user.role === "ADMIN" && (
                 <button
                   onClick={() => setShowIngest((v) => !v)}
-                  className="text-[11px] font-semibold text-brand-600 hover:underline flex items-center gap-1"
+                  className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1"
                 >
                   <FilePlus2 className="h-3 w-3" />
                   Ingest
@@ -328,7 +331,7 @@ export default function AIAssistantPage() {
               {docs.map((d) => (
                 <div
                   key={d.id}
-                  className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700"
+                  className="rounded-lg bg-slate-50 dark:bg-slate-800/70 px-2.5 py-1.5 text-[11px] text-slate-700 dark:text-slate-200"
                 >
                   <div className="font-medium line-clamp-1">{d.title}</div>
                   <div className="text-[10px] text-slate-400">
@@ -341,19 +344,19 @@ export default function AIAssistantPage() {
         </aside>
 
         {/* Main Chat Area */}
-        <section className="lg:col-span-3 cp-card flex flex-col min-h-[640px]">
+        <section className="lg:col-span-9 cp-card flex flex-col min-h-[640px]">
           {/* Header */}
-          <div className="border-b border-slate-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-b border-slate-100 dark:border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-slate-950 flex items-center gap-2">
-                <Bot className="h-5 w-5 text-brand-600" />
+              <h1 className="text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2">
+                <Bot className="h-5 w-5 text-brand-600 dark:text-brand-400" />
                 CivicPulse Multi-Agent Assistant
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Coordinator · Report Analysis · Knowledge RAG · Maintenance · Citizen Support · Analytics
               </p>
             </div>
-            <span className="rounded-full bg-brand-50 px-3 py-1 text-[11px] font-semibold text-brand-700">
+            <span className="rounded-full bg-brand-50 dark:bg-brand-950/60 px-3 py-1 text-[11px] font-semibold text-brand-700 dark:text-brand-300">
               Role Scope: {user.role}
             </span>
           </div>
@@ -362,9 +365,9 @@ export default function AIAssistantPage() {
           {showIngest && user.role === "ADMIN" && (
             <form
               onSubmit={handleIngestSubmit}
-              className="border-b border-slate-200 bg-slate-50/70 p-5 space-y-3"
+              className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-5 space-y-3"
             >
-              <div className="text-xs font-bold text-slate-900">
+              <div className="text-xs font-bold text-slate-900 dark:text-white">
                 Ingest New Knowledge Document (Admin Only)
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -432,7 +435,7 @@ export default function AIAssistantPage() {
 
           {/* Error Banner */}
           {error && (
-            <div className="mx-6 mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+            <div className="mx-6 mt-4 flex items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -442,14 +445,14 @@ export default function AIAssistantPage() {
           <div className="flex-1 p-6 space-y-6 overflow-y-auto max-h-[540px]">
             {messages.length === 0 ? (
               <div className="py-10 text-center space-y-5">
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 mx-auto">
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 mx-auto">
                   <Cpu className="h-6 w-6" />
                 </div>
                 <div className="max-w-md mx-auto">
-                  <h2 className="text-base font-bold text-slate-900">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
                     Ask CivicPulse AI
                   </h2>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Your question is routed by the Coordinator Agent to specialized agents and grounded in real database records and vector-retrieved guidelines.
                   </p>
                 </div>
@@ -458,7 +461,7 @@ export default function AIAssistantPage() {
                     <button
                       key={p}
                       onClick={() => sendQuestion(p)}
-                      className="rounded-xl border border-slate-200 bg-slate-50 hover:border-brand-300 hover:bg-brand-50/40 px-3.5 py-2 text-xs text-slate-700 transition text-left"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50/40 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 transition text-left"
                     >
                       {p}
                     </button>
@@ -481,14 +484,14 @@ export default function AIAssistantPage() {
                     className={`max-w-[85%] space-y-3 ${
                       m.role === "USER"
                         ? "rounded-2xl bg-brand-600 text-white px-4 py-3 text-sm"
-                        : "rounded-2xl border border-slate-200 bg-slate-50/60 px-5 py-4 text-sm text-slate-800"
+                        : "rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/70 px-5 py-4 text-sm text-slate-800 dark:text-slate-100"
                     }`}
                   >
                     <div className="whitespace-pre-line leading-relaxed">{m.content}</div>
 
                     {/* Agent Activity Pills */}
                     {m.role === "ASSISTANT" && m.agentsUsed && m.agentsUsed.length > 0 && (
-                      <div className="pt-2 border-t border-slate-200/70 space-y-2">
+                      <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700 space-y-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
                             Agents:
@@ -496,7 +499,7 @@ export default function AIAssistantPage() {
                           {m.agentsUsed.map((ag) => (
                             <span
                               key={ag}
-                              className="rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-brand-700"
+                              className="rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-300"
                             >
                               {ag}
                             </span>
@@ -513,17 +516,17 @@ export default function AIAssistantPage() {
                               {m.sources.map((s, idx) => (
                                 <div
                                   key={s.chunkId}
-                                  className="rounded-lg bg-white border border-slate-200 p-2.5 text-xs"
+                                  className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 text-xs"
                                 >
-                                  <div className="flex items-center justify-between gap-2 font-semibold text-slate-900">
+                                  <div className="flex items-center justify-between gap-2 font-semibold text-slate-900 dark:text-white">
                                     <span>
                                       [S{idx + 1}] {s.title}
                                     </span>
-                                    <span className="text-[10px] text-emerald-700 font-bold">
+                                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold">
                                       {Math.round(s.score * 100)}% match
                                     </span>
                                   </div>
-                                  <p className="mt-1 text-[11px] text-slate-600 line-clamp-2">
+                                  <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
                                     {s.excerpt}
                                   </p>
                                 </div>
@@ -546,7 +549,7 @@ export default function AIAssistantPage() {
                   </div>
 
                   {m.role === "USER" && (
-                    <div className="h-8 w-8 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                    <div className="h-8 w-8 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
                       <User className="h-4 w-4" />
                     </div>
                   )}
@@ -555,11 +558,11 @@ export default function AIAssistantPage() {
             )}
 
             {sending && (
-              <div className="flex items-center gap-3 text-xs text-slate-500">
-                <div className="h-8 w-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center">
+              <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <div className="h-8 w-8 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center">
                   <Loader2 className="h-4 w-4 animate-spin" />
                 </div>
-                <span>Coordinator Agent is orchestrating specialists & vector retrieval...</span>
+                <span>Coordinator Agent is orchestrating specialists &amp; vector retrieval...</span>
               </div>
             )}
             <div ref={bottomRef} />
@@ -571,7 +574,7 @@ export default function AIAssistantPage() {
               e.preventDefault();
               sendQuestion();
             }}
-            className="border-t border-slate-100 p-4 flex items-center gap-2.5"
+            className="border-t border-slate-100 dark:border-slate-800 p-4 flex items-center gap-2.5"
           >
             <input
               type="text"
@@ -586,7 +589,7 @@ export default function AIAssistantPage() {
               disabled={sending || !question.trim()}
               className="cp-btn-primary px-5"
             >
-              <Send className="h-4 w-4" />
+              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Send
             </button>
           </form>
